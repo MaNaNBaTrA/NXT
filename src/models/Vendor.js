@@ -1,82 +1,70 @@
+// FILE: src/models/Vendor.js
 import mongoose from 'mongoose'
 
-// Vendor Schema - stores vendor-specific data
 const VendorSchema = new mongoose.Schema({
-  clerkId: {
-    type: String,
-    required: true,
-    unique: true,
-    index: true,
-  },
-  email: {
-    type: String,
-    required: true,
-  },
-  shopName: {
-    type: String,
-    required: true,
-  },
+  clerkId: { type: String, required: true, unique: true },
+  email: { type: String, required: true },
+  name: { type: String },
+  phone: { type: String },
+  shopName: { type: String, required: true },
+  
+  address: { type: String },
   shopAddress: {
-    street: String,
+    fullAddress: String,
     city: String,
     state: String,
-    zipCode: String,
-    fullAddress: {
-      type: String,
-      required: true,
-    },
+    pincode: String
   },
+  
   location: {
-    type: {
-      type: String,
-      enum: ['Point'],
-      default: 'Point',
-      required: true,
-    },
-    coordinates: {
-      type: [Number], // [longitude, latitude]
-      required: true,
-    },
+    type: { type: String, enum: ['Point'], default: 'Point' },
+    coordinates: { type: [Number], default: [0, 0] }
   },
-  phone: String,
-  description: String,
-  category: String,
-  products: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Product',
-  }],
-  orders: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Order',
-  }],
-  rating: {
-    type: Number,
-    default: 0,
-    min: 0,
-    max: 5,
-  },
-  totalReviews: {
-    type: Number,
-    default: 0,
-  },
-  isActive: {
-    type: Boolean,
-    default: true,
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now,
-  },
-}, {
-  timestamps: true,
-})
 
-// Create geospatial index for location-based queries
+  // Business info
+  businessType: { type: String, default: 'retail' },
+  categories: [String],
+  description: String,
+  
+  // Operating hours
+  operatingHours: {
+    open: { type: String, default: '09:00' },
+    close: { type: String, default: '21:00' },
+    days: { type: [String], default: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] }
+  },
+
+  // Products reference
+  products: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+  
+  // Orders reference
+  orders: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Order' }],
+  
+  // Notification flag for new orders
+  newOrderNotification: { type: Boolean, default: false },
+  
+  // Stats
+  stats: {
+    totalOrders: { type: Number, default: 0 },
+    totalRevenue: { type: Number, default: 0 },
+    avgRating: { type: Number, default: 0 },
+    totalRatings: { type: Number, default: 0 }
+  },
+
+  // Settings
+  settings: {
+    acceptsOnlineOrders: { type: Boolean, default: true },
+    minOrderAmount: { type: Number, default: 0 },
+    deliveryRadius: { type: Number, default: 5 },
+    autoAcceptOrders: { type: Boolean, default: false }
+  },
+
+  isActive: { type: Boolean, default: true },
+  isVerified: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+}, { timestamps: true })
+
+// Geospatial index
 VendorSchema.index({ location: '2dsphere' })
-VendorSchema.index({ shopName: 'text', description: 'text' })
 
 export default mongoose.models.Vendor || mongoose.model('Vendor', VendorSchema)

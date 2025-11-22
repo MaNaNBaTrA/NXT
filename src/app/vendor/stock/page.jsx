@@ -72,8 +72,8 @@ export default function StockPage() {
       name: 'Image',
       cell: (row) => (
         <img
-          src={row.imageUrl}
-          alt={row.name}
+          src={row.imageUrl || '/placeholder.png'}
+          alt={row.name || 'Product'}
           className="w-16 h-16 object-cover rounded-lg my-2"
         />
       ),
@@ -81,40 +81,43 @@ export default function StockPage() {
     },
     {
       name: 'Product Name',
-      selector: row => row.name,
+      selector: row => row.name || 'N/A',
       sortable: true,
       width: '200px',
       cell: (row) => (
-        <div className="font-semibold text-gray-800">{row.name}</div>
+        <div className="font-semibold text-gray-800">{row.name || 'N/A'}</div>
       ),
     },
     {
       name: 'Quantity',
-      selector: row => row.quantity,
+      selector: row => row.totalQuantity || 0,
       sortable: true,
       width: '120px',
-      cell: (row) => (
-        <div className={`font-medium ${row.quantity < 10 ? 'text-red-600' : 'text-gray-700'}`}>
-          {row.quantity} {row.unit}
-        </div>
-      ),
+      cell: (row) => {
+        const quantity = row.totalQuantity || 0
+        return (
+          <div className={`font-medium ${quantity < 10 ? 'text-red-600' : 'text-gray-700'}`}>
+            {quantity} {row.totalUnit || 'units'}
+          </div>
+        )
+      },
     },
     {
       name: 'Base Price',
-      selector: row => row.basePrice,
+      selector: row => row.basePricePerUnit || 0,
       sortable: true,
       width: '120px',
       cell: (row) => (
-        <div className="text-gray-600">${row.basePrice.toFixed(2)}</div>
+        <div className="text-gray-600">₹{(row.basePricePerUnit || 0).toFixed(2)}</div>
       ),
     },
     {
       name: 'Selling Price',
-      selector: row => row.sellingPrice,
+      selector: row => row.sellingPricePerUnit || 0,
       sortable: true,
       width: '120px',
       cell: (row) => (
-        <div className="font-semibold text-green-600">${row.sellingPrice.toFixed(2)}</div>
+        <div className="font-semibold text-green-600">₹{(row.sellingPricePerUnit || 0).toFixed(2)}</div>
       ),
     },
     {
@@ -122,7 +125,9 @@ export default function StockPage() {
       sortable: true,
       width: '130px',
       cell: (row) => {
-        const margin = ((row.sellingPrice - row.basePrice) / row.basePrice * 100).toFixed(1)
+        const basePrice = row.basePricePerUnit || 0
+        const sellingPrice = row.sellingPricePerUnit || 0
+        const margin = basePrice > 0 ? ((sellingPrice - basePrice) / basePrice * 100).toFixed(1) : 0
         return (
           <div className="text-blue-600 font-medium">{margin}%</div>
         )
@@ -134,6 +139,8 @@ export default function StockPage() {
       sortable: true,
       width: '150px',
       cell: (row) => {
+        if (!row.usedBy) return <div className="text-gray-400">N/A</div>
+        
         const expired = isExpired(row.usedBy)
         const expiringSoon = isExpiringSoon(row.usedBy)
         
@@ -152,7 +159,7 @@ export default function StockPage() {
     },
     {
       name: 'Category',
-      selector: row => row.category,
+      selector: row => row.category || 'N/A',
       sortable: true,
       width: '130px',
       cell: (row) => (
@@ -201,13 +208,13 @@ export default function StockPage() {
   }
 
   const filteredProducts = products.filter(product =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     product.category?.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const lowStockCount = products.filter(p => p.quantity < 10).length
-  const expiringSoonCount = products.filter(p => isExpiringSoon(p.usedBy)).length
-  const expiredCount = products.filter(p => isExpired(p.usedBy)).length
+  const lowStockCount = products.filter(p => (p.totalQuantity || 0) < 10).length
+  const expiringSoonCount = products.filter(p => p.usedBy && isExpiringSoon(p.usedBy)).length
+  const expiredCount = products.filter(p => p.usedBy && isExpired(p.usedBy)).length
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">

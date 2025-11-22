@@ -1,3 +1,4 @@
+// FILE: src/models/Product.js
 import mongoose from 'mongoose'
 
 const ProductSchema = new mongoose.Schema({
@@ -16,26 +17,44 @@ const ProductSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  quantity: {
+  
+  // Total quantity available in stock
+  totalQuantity: {
     type: Number,
     required: true,
     min: 0,
   },
-  unit: {
+  totalUnit: {
     type: String,
     required: true,
-    enum: ['kg', 'g', 'lbs', 'oz', 'pieces', 'dozen', 'liters', 'ml'],
+    enum: ['kg', 'g', 'lbs', 'oz', 'pieces', 'dozen', 'liters', 'ml', 'packets', 'bottles'],
   },
-  basePrice: {
+  
+  // Price is per this quantity
+  pricePerQuantity: {
+    type: Number,
+    required: true,
+    min: 0.01,
+    default: 1, // e.g., 1 kg, 100g, 1 piece
+  },
+  pricePerUnit: {
+    type: String,
+    required: true,
+    enum: ['kg', 'g', 'lbs', 'oz', 'pieces', 'dozen', 'liters', 'ml', 'packets', 'bottles'],
+  },
+  
+  // Actual prices in Rupees
+  basePricePerUnit: {
     type: Number,
     required: true,
     min: 0,
   },
-  sellingPrice: {
+  sellingPricePerUnit: {
     type: Number,
     required: true,
     min: 0,
   },
+  
   usedBy: {
     type: Date,
     required: true,
@@ -47,7 +66,7 @@ const ProductSchema = new mongoose.Schema({
   description: {
     type: String,
   },
-  isAvailable: {
+  inStock: {
     type: Boolean,
     default: true,
   },
@@ -61,9 +80,21 @@ const ProductSchema = new mongoose.Schema({
   },
 }, {
   timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
+})
+
+// Virtual field to calculate total value
+ProductSchema.virtual('totalValue').get(function() {
+  return this.sellingPricePerUnit * (this.totalQuantity / this.pricePerQuantity)
+})
+
+// Virtual field to calculate profit margin
+ProductSchema.virtual('profitMargin').get(function() {
+  return ((this.sellingPricePerUnit - this.basePricePerUnit) / this.basePricePerUnit * 100).toFixed(2)
 })
 
 ProductSchema.index({ name: 'text', description: 'text' })
-ProductSchema.index({ vendor: 1, isAvailable: 1 })
+ProductSchema.index({ vendor: 1, inStock: 1 })
 
 export default mongoose.models.Product || mongoose.model('Product', ProductSchema)
